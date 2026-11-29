@@ -55,6 +55,9 @@ public class Promotion {
     @Column(name = "max_uses_per_customer")
     private Integer maxUsesPerCustomer;
 
+    @Column(name = "max_discount_amount", precision = 12, scale = 2)
+    private BigDecimal maxDiscountAmount;
+
     @Builder.Default
     @Column(name = "used_count", nullable = false)
     private int usedCount = 0;

@@ -267,7 +267,8 @@ public class EmailOtpService {
                     toEmail, booking.getBookingCode(), booking.getField().getName(),
                     booking.getField().getFieldCode(),
                     booking.getBookingDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                    booking.getTimeSlot().getSlotName(), booking.getPaidAmount());
+                    booking.getBookingSlotName() + " (" + booking.getBookingTimeRangeDisplay() + ")",
+                    booking.getPaidAmount());
             return;
         }
 
@@ -304,8 +305,8 @@ public class EmailOtpService {
                     booking.getField().getName(),
                     booking.getField().getFieldCode(),
                     booking.getBookingDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                    booking.getTimeSlot().getSlotName(),
-                    booking.getTimeSlot().getTimeRangeDisplay(),
+                    booking.getBookingSlotName(),
+                    booking.getBookingTimeRangeDisplay(),
                     booking.getPaidAmount().toPlainString()
             );
 

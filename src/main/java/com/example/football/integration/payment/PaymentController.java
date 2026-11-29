@@ -47,6 +47,7 @@ public class PaymentController {
         model.addAttribute("amountVnd", amountVnd);
         model.addAttribute("validRequestSignature", validRequestSignature);
         model.addAttribute("qrBase64", qrBase64);
+        model.addAttribute("vnpLocale", allParams.getOrDefault("vnp_Locale", "vn"));
         return "customer/mock-vnpay";
     }
 

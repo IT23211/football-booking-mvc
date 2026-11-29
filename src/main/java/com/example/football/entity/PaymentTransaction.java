@@ -1,6 +1,7 @@
 package com.example.football.entity;
 
 import com.example.football.enums.PaymentChannel;
+import com.example.football.enums.PaymentTransactionType;
 import com.example.football.enums.TransactionStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,6 +29,15 @@ public class PaymentTransaction {
     @JoinColumn(name = "booking_id", nullable = false, foreignKey = @ForeignKey(name = "fk_payment_booking"))
     private Booking booking;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recorded_by", foreignKey = @ForeignKey(name = "fk_payment_recorded_by"))
+    private User recordedBy;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "original_transaction_id",
+            foreignKey = @ForeignKey(name = "fk_payment_original_transaction"))
+    private PaymentTransaction originalTransaction;
+
     @Column(name = "txn_ref", nullable = false, unique = true, length = 50)
     private String txnRef;
 
@@ -38,6 +48,11 @@ public class PaymentTransaction {
     @Column(name = "payment_channel", nullable = false, length = 25)
     @Builder.Default
     private PaymentChannel paymentChannel = PaymentChannel.VNPAY;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transaction_type", nullable = false, length = 12)
+    @Builder.Default
+    private PaymentTransactionType transactionType = PaymentTransactionType.PAYMENT;
 
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đặt Sân Trực Tiếp Tại Quầy (COUNTER_OWNER) - Owner</title>
+    <title>Đặt sân tại quầy - Owner</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link th:href="@{/css/client-style.css}" rel="stylesheet">
@@ -21,10 +21,10 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <div>
                 <h1 class="fs-3 fw-bold text-dark mb-1">
-                    <i class="bi bi-cash-coin text-success me-2"></i>Tạo Đơn Đặt Sân Trực Tiếp Tại Quầy (Thu 100% Tiền Mặt)
+                    <i class="bi bi-cash-coin text-success me-2"></i>Tạo đơn đặt sân tại quầy
                 </h1>
                 <p class="small text-muted mb-0">
-                    Dành riêng cho Chủ sân (<code>ROLE_OWNER</code>): Tạo đơn cho khách vãng lai/gọi điện, thu đủ 100% tiền mặt (<code>CASH_AT_COUNTER</code>) và khóa sân ngay lập tức (<code>CONFIRMED</code>).
+                    Chọn phương thức thanh toán và chỉ xác nhận lưu đơn sau khi đã thu đủ tổng tiền.
                 </p>
             </div>
             <div class="d-grid d-sm-flex gap-2 justify-content-sm-end">
@@ -40,30 +40,36 @@
             <div class="col-12 col-lg-8">
                 <div class="card border rounded-3 shadow-sm bg-white mb-4">
                     <div class="card-header bg-light py-3 fw-semibold">
-                        <i class="bi bi-person-vcard text-success me-2"></i>Thông Tin Đặt Sân Tại Quầy & Thu Tiền Mặt 100%
+                        <i class="bi bi-person-vcard text-success me-2"></i>Thông tin đặt sân tại quầy
                     </div>
 
-                    <form th:action="@{/owner/bookings/counter-save}" th:object="${counterForm}" method="post" novalidate>
+                    <form id="counter-booking-form" th:action="@{/owner/bookings/counter-save}" th:object="${counterForm}" method="post" novalidate>
                         <div class="card-body p-3 p-md-4">
                             <div class="row g-3">
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-medium">Chọn sân bóng <span class="text-danger">*</span></label>
+                                    <label for="fieldId" class="form-label fw-medium">Chọn sân bóng <span class="text-danger">*</span></label>
                                     <select th:field="*{fieldId}" class="form-select">
                                         <option th:each="f : ${activeFields}"
                                                 th:value="${f.id}"
-                                                th:text="${f.fieldCode} + ' - ' + ${f.name} + ' (' + ${#numbers.formatDecimal(f.basePricePerSlot, 0, 'POINT', 0, 'COMMA')} + 'đ)'"></option>
+                                                th:text="${f.fieldCode} + ' - ' + ${f.name} + ' (thường ' + ${#numbers.formatDecimal(f.basePricePerSlot, 0, 'POINT', 0, 'COMMA')} + 'đ / cuối tuần ' + ${#numbers.formatDecimal(f.weekendPricePerSlot, 0, 'POINT', 0, 'COMMA')} + 'đ / lễ ' + ${#numbers.formatDecimal(f.holidayPricePerSlot, 0, 'POINT', 0, 'COMMA')} + 'đ)'"></option>
                                     </select>
                                     <div class="text-danger small mt-1" th:if="${#fields.hasErrors('fieldId')}" th:errors="*{fieldId}"></div>
                                 </div>
 
+                                <div class="col-12">
+                                    <p class="small text-muted mb-0">
+                                        Giá áp dụng được tính theo ngày đặt (ngày thường, cuối tuần hoặc ngày lễ), cộng phụ phí của ca nếu có.
+                                    </p>
+                                </div>
+
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-medium">Ngày đá <span class="text-danger">*</span></label>
+                                    <label for="bookingDate" class="form-label fw-medium">Ngày đá <span class="text-danger">*</span></label>
                                     <input type="date" th:field="*{bookingDate}" th:min="${today}" class="form-control">
                                     <div class="text-danger small mt-1" th:if="${#fields.hasErrors('bookingDate')}" th:errors="*{bookingDate}"></div>
                                 </div>
 
                                 <div class="col-12">
-                                    <label class="form-label fw-medium">Khung giờ đá <span class="text-danger">*</span></label>
+                                    <label for="timeSlotId" class="form-label fw-medium">Khung giờ đá <span class="text-danger">*</span></label>
                                     <select th:field="*{timeSlotId}" class="form-select">
                                         <option th:each="ts : ${activeTimeSlots}"
                                                 th:value="${ts.id}"
@@ -73,38 +79,67 @@
                                 </div>
 
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-medium">Họ tên khách đặt tại quầy <span class="text-danger">*</span></label>
+                                    <label for="customerName" class="form-label fw-medium">Họ tên khách đặt tại quầy <span class="text-danger">*</span></label>
                                     <input type="text" th:field="*{customerName}" class="form-control"
                                            placeholder="VD: Anh Minh (Khách vãng lai)">
                                     <div class="text-danger small mt-1" th:if="${#fields.hasErrors('customerName')}" th:errors="*{customerName}"></div>
                                 </div>
 
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-medium">Số điện thoại liên hệ <span class="text-danger">*</span></label>
+                                    <label for="customerPhone" class="form-label fw-medium">Số điện thoại liên hệ <span class="text-danger">*</span></label>
                                     <input type="tel" th:field="*{customerPhone}" class="form-control"
                                            placeholder="VD: 0912345678">
                                     <div class="text-danger small mt-1" th:if="${#fields.hasErrors('customerPhone')}" th:errors="*{customerPhone}"></div>
                                 </div>
 
                                 <div class="col-12">
-                                    <label class="form-label fw-medium">Ghi chú thu tiền tại quầy</label>
+                                    <label for="note" class="form-label fw-medium">Ghi chú đơn hàng</label>
                                     <textarea th:field="*{note}" class="form-control" rows="2"
-                                              placeholder="VD: Đã thu đủ 100% tiền mặt tại quầy lễ tân"></textarea>
+                                              placeholder="Thông tin bổ sung (không bắt buộc)"></textarea>
                                     <div class="text-danger small mt-1" th:if="${#fields.hasErrors('note')}" th:errors="*{note}"></div>
+                                </div>
+
+                                <div class="col-12">
+                                    <div id="counter-price-panel" class="p-3 border rounded-3 bg-light"
+                                         th:attr="data-price-url=@{/owner/bookings/counter-price}">
+                                        <div class="small text-muted">Tổng tiền cần thu</div>
+                                        <div id="counter-price" class="fs-4 fw-bold text-success" aria-live="polite">
+                                            Chọn sân, ngày và ca để xem tổng tiền
+                                        </div>
+                                        <div id="counter-price-error" class="text-danger small mt-1" role="alert"></div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <fieldset class="border rounded-3 p-3">
+                                        <legend class="float-none w-auto px-2 fs-6 fw-semibold mb-1">
+                                            Phương thức thanh toán <span class="text-danger">*</span>
+                                        </legend>
+                                        <div class="d-flex flex-wrap gap-3">
+                                            <label class="form-check-label d-flex align-items-center gap-2"
+                                                   th:each="channel : ${paymentChannels}">
+                                                <input class="form-check-input m-0" type="radio"
+                                                       th:field="*{paymentChannel}" th:value="${channel}" required>
+                                                <span th:text="${channel == T(com.example.football.enums.PaymentChannel).CASH_AT_COUNTER ? 'Tiền mặt' : 'Chuyển khoản'}"></span>
+                                            </label>
+                                        </div>
+                                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('paymentChannel')}" th:errors="*{paymentChannel}"></div>
+                                    </fieldset>
                                 </div>
                             </div>
 
                             <div class="p-3 border rounded-3 bg-light small text-muted mt-3">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>
-                                Khi bấm xác nhận, hệ thống sẽ lập tức ghi nhận giao dịch <code>CASH_AT_COUNTER</code> đã thu đủ 100% tiền (<code>PAID</code>) và khóa cứng khung giờ này trên Database (<code>active_slot_lock = 1</code>).
+                                <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                                Đơn chỉ được lưu và xác nhận đã thanh toán khi Chủ sân bấm nút xác nhận thu tiền bên dưới.
                             </div>
                         </div>
 
                         <div class="card-footer bg-white border-top py-3">
                             <div class="d-grid d-sm-flex gap-2 justify-content-sm-end">
                                 <a th:href="@{/owner/bookings}" class="btn btn-outline-secondary py-2 px-3">Hủy</a>
-                                <button type="submit" class="btn btn-success py-2 px-3 fw-semibold">
-                                    <i class="bi bi-check2-all me-1"></i>Xác Nhận Thu 100% Tiền Mặt & Khóa Sân Ngay
+                                <button type="submit" name="paymentConfirmed" value="true"
+                                        class="btn btn-success py-2 px-3 fw-semibold">
+                                    <i class="bi bi-check2-all me-1"></i>Xác nhận đã thu
                                 </button>
                             </div>
                         </div>
@@ -115,5 +150,47 @@
     </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (() => {
+        const panel = document.getElementById('counter-price-panel');
+        const amount = document.getElementById('counter-price');
+        const error = document.getElementById('counter-price-error');
+        const field = document.getElementById('fieldId');
+        const date = document.getElementById('bookingDate');
+        const slot = document.getElementById('timeSlotId');
+        const form = document.getElementById('counter-booking-form');
+
+        async function refreshPrice() {
+            error.textContent = '';
+            if (!field.value || !date.value || !slot.value) {
+                amount.textContent = 'Chọn sân, ngày và ca để xem tổng tiền';
+                return;
+            }
+            const query = new URLSearchParams({
+                fieldId: field.value,
+                bookingDate: date.value,
+                timeSlotId: slot.value
+            });
+            try {
+                const response = await fetch(`${panel.dataset.priceUrl}?${query}`);
+                if (!response.ok) throw new Error('Không thể tính tổng tiền cho lựa chọn này.');
+                const total = await response.json();
+                amount.textContent = `${Number(total).toLocaleString('vi-VN')} đ`;
+            } catch (e) {
+                amount.textContent = 'Chưa thể tính tổng tiền';
+                error.textContent = e.message;
+            }
+        }
+
+        [field, date, slot].forEach(input => input.addEventListener('change', refreshPrice));
+        form.addEventListener('submit', event => {
+            if (!field.value || !date.value || !slot.value || !amount.textContent.includes(' đ')) {
+                event.preventDefault();
+                error.textContent = 'Vui lòng chọn đầy đủ thông tin và chờ tổng tiền được tính.';
+            }
+        });
+        refreshPrice();
+    })();
+</script>
 </body>
 </html>

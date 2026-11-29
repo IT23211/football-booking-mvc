@@ -1,0 +1,143 @@
+<section xmlns:th="http://www.thymeleaf.org" th:fragment="reportSection" class="owner-report">
+    <header class="owner-report__heading">
+        <div>
+            <h2 class="owner-report__title">Báo cáo doanh thu</h2>
+            <p class="owner-report__subheading">Số liệu chỉ đọc, tổng hợp theo thời điểm ghi nhận hợp lệ.</p>
+        </div>
+        <a class="owner-report__button owner-report__button--export"
+           th:href="@{/owner/reports/export(period=${report.period},date=${selectedDate},fieldId=${selectedFieldId})}">
+            Xuất Excel (.xlsx)
+        </a>
+    </header>
+
+    <form class="owner-report__filters" method="get" th:action="@{/owner/dashboard}">
+        <label class="owner-report__control">
+            <span>Kỳ thống kê</span>
+            <select name="period">
+                <option th:each="option : ${periods}" th:value="${option}" th:text="${option.displayName}"
+                        th:selected="${option == report.period}"></option>
+            </select>
+        </label>
+        <label class="owner-report__control">
+            <span>Mốc thời gian</span>
+            <input type="date" name="date" th:value="${selectedDate}">
+        </label>
+        <label class="owner-report__control">
+            <span>Sân</span>
+            <select name="fieldId">
+                <option value="" th:selected="${selectedFieldId == null}">Tất cả sân thuộc cơ sở</option>
+                <option th:each="field : ${reportFields}" th:value="${field.id}" th:text="${field.name}"
+                        th:selected="${field.id == selectedFieldId}"></option>
+            </select>
+        </label>
+        <button class="owner-report__button" type="submit">Xem báo cáo</button>
+        <p class="owner-report__asof">
+            Kỳ: <strong th:text="${#temporals.format(report.from, 'dd/MM/yyyy')}"></strong>
+            – <strong th:text="${#temporals.format(report.to, 'dd/MM/yyyy')}"></strong>
+            <span> | Chốt dữ liệu lúc </span>
+            <strong th:text="${#temporals.format(report.asOf, 'dd/MM/yyyy HH:mm:ss')}"></strong>
+            <span>(Asia/Ho_Chi_Minh)</span>
+        </p>
+    </form>
+
+    <div class="owner-report__metrics">
+        <article class="owner-report__metric">
+            <h3>Thu Online</h3>
+            <p th:text="${#numbers.formatDecimal(report.onlineRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+        </article>
+        <article class="owner-report__metric">
+            <h3>Thu tại sân</h3>
+            <p th:text="${#numbers.formatDecimal(report.onsiteRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+        </article>
+        <article class="owner-report__metric owner-report__metric--negative">
+            <h3>Điều chỉnh giảm</h3>
+            <p th:text="${#numbers.formatDecimal(report.decreaseAdjustments, 0, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+        </article>
+        <article class="owner-report__metric owner-report__metric--negative">
+            <h3>Hoàn ngoài đã ghi nhận</h3>
+            <p th:text="${#numbers.formatDecimal(report.externalRefunds, 0, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+        </article>
+        <article class="owner-report__metric owner-report__metric--primary">
+            <h3>Thu ròng ghi nhận</h3>
+            <p th:text="${#numbers.formatDecimal(report.netRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+        </article>
+        <article class="owner-report__metric">
+            <h3>Thu ròng gắn đơn hợp lệ</h3>
+            <p th:text="${#numbers.formatDecimal(report.validOrderNetRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+        </article>
+        <article class="owner-report__metric">
+            <h3>Khoản thu chưa phân bổ</h3>
+            <p th:text="${#numbers.formatDecimal(report.unallocatedNetRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+        </article>
+        <article class="owner-report__metric owner-report__metric--warning">
+            <h3>Cần hoàn chưa xử lý</h3>
+            <p th:text="${#numbers.formatDecimal(report.pendingRefundLiability, 0, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+        </article>
+    </div>
+
+    <section class="owner-report__panel">
+        <h3>So sánh kỳ liền trước</h3>
+        <div class="owner-report__comparison">
+            <span>Kỳ trước:
+                <strong th:text="${#numbers.formatDecimal(report.previousValidOrderNetRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'"></strong>
+            </span>
+            <span>Chênh lệch:
+                <strong th:text="${#numbers.formatDecimal(report.changeAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'"></strong>
+            </span>
+            <span>Tỷ lệ:
+                <strong th:text="${report.changePercentDisplay}"></strong>
+            </span>
+            <span>Đơn hoàn thành: <strong th:text="${report.completedOrders}"></strong></span>
+            <span>Giờ thuê hoàn thành:
+                <strong th:text="${#numbers.formatDecimal(report.completedHours, 1, 'POINT', 1, 'COMMA')}"></strong>
+            </span>
+        </div>
+    </section>
+
+    <section class="owner-report__panel">
+        <h3>Thu ròng gắn đơn hợp lệ theo thời gian</h3>
+        <div class="owner-report__chart" role="img" aria-label="Biểu đồ thu ròng theo ngày hoặc tháng">
+            <div class="owner-report__chart-item" th:each="point : ${report.chartPoints}">
+                <div class="owner-report__chart-value"
+                     th:text="${#numbers.formatDecimal(point.netRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'"></div>
+                <div class="owner-report__chart-track">
+                    <span class="owner-report__chart-bar" th:style="'height:' + ${point.barPercent} + '%'"></span>
+                </div>
+                <div class="owner-report__chart-label" th:text="${point.label}"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="owner-report__panel">
+        <h3>Thống kê theo sân</h3>
+        <div class="owner-report__table-wrap">
+            <table class="owner-report__table">
+                <thead>
+                <tr>
+                    <th>Tên sân</th>
+                    <th>Mã sân</th>
+                    <th>Số đơn hoàn thành</th>
+                    <th>Giờ thuê hoàn thành</th>
+                    <th>Thu ròng được phân bổ</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(report.fieldRows)}">
+                    <td colspan="5">Không có dữ liệu sân trong kỳ.</td>
+                </tr>
+                <tr th:each="row : ${report.fieldRows}">
+                    <td th:text="${row.fieldName}"></td>
+                    <td th:text="${row.fieldCode}"></td>
+                    <td th:text="${row.completedOrders}"></td>
+                    <td th:text="${#numbers.formatDecimal(row.completedHours, 1, 'POINT', 1, 'COMMA')}"></td>
+                    <td th:text="${#numbers.formatDecimal(row.allocatedNetRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="owner-report__note">
+            Đối chiếu: Thu ròng ghi nhận = thu ròng gắn đơn hợp lệ + khoản thu chưa phân bổ.
+            Khoản cần hoàn chưa xử lý chưa được trừ khỏi thu ròng.
+        </p>
+    </section>
+</section>

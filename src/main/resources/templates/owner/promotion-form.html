@@ -80,14 +80,17 @@
                             </div>
                         </div>
                         <div class="promo-field">
-                            <label class="form-label fw-medium" for="maxTotalUses">Giới hạn tổng số lượt sử dụng</label>
-                            <input id="maxTotalUses" type="number" min="1" class="form-control"
-                                   th:field="*{maxTotalUses}" placeholder="Để trống nếu không giới hạn">
+                            <label class="form-label fw-medium" for="maxDiscountAmount">Số tiền giảm tối đa <span id="maxDiscountRequired" class="text-danger">*</span></label>
+                            <div class="promo-input-unit">
+                                <input id="maxDiscountAmount" type="number" step="1" class="form-control"
+                                       th:field="*{maxDiscountAmount}" min="1" placeholder="Ví dụ: 100000">
+                                <span class="promo-input-unit-label">VNĐ</span>
+                            </div>
                         </div>
                         <div class="promo-field">
-                            <label class="form-label fw-medium" for="maxUsesPerCustomer">Giới hạn số lượt / mỗi khách hàng</label>
-                            <input id="maxUsesPerCustomer" type="number" min="1" class="form-control"
-                                   th:field="*{maxUsesPerCustomer}" placeholder="Để trống nếu không giới hạn">
+                            <label class="form-label fw-medium" for="maxUsesPerCustomer">Giới hạn số lượt / mỗi khách hàng <span class="text-danger">*</span></label>
+                            <input id="maxUsesPerCustomer" type="number" min="1" max="10" class="form-control"
+                                   th:field="*{maxUsesPerCustomer}" value="1" required>
                         </div>
                     </div>
                 </section>
@@ -206,8 +209,16 @@ function setPromoDays(days) {
 function updateDiscountUnit() {
     const select = document.getElementById('discountType');
     const unit = document.getElementById('discountUnit');
+    const maxField = document.getElementById('maxDiscountAmount');
+    const maxRequired = document.getElementById('maxDiscountRequired');
     if (!select || !unit) return;
-    unit.textContent = select.value === 'FIXED_AMOUNT' ? 'VNĐ' : '%';
+    const isPercentage = select.value === 'PERCENTAGE';
+    unit.textContent = isPercentage ? '%' : 'VNĐ';
+    if (maxField) {
+        maxField.required = isPercentage;
+        maxField.disabled = !isPercentage;
+    }
+    if (maxRequired) maxRequired.style.display = isPercentage ? '' : 'none';
 }
 function setDateTimeControls(hiddenId, dateId, hourId, minuteId) {
     const hidden = document.getElementById(hiddenId);

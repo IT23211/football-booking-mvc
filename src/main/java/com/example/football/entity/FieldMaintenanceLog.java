@@ -36,6 +36,10 @@ public class FieldMaintenanceLog {
     @JoinColumn(name = "time_slot_id", foreignKey = @ForeignKey(name = "fk_maint_slot"))
     private TimeSlot timeSlot;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "incident_id", foreignKey = @ForeignKey(name = "fk_maint_incident"))
+    private FieldIncident incident;
+
     @Column(name = "reason", nullable = false, length = 255)
     private String reason;
 

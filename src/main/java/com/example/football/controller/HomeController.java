@@ -5,6 +5,7 @@ import com.example.football.entity.TimeSlot;
 import com.example.football.enums.FieldType;
 import com.example.football.form.CustomerBookingForm;
 import com.example.football.service.BookingService;
+import com.example.football.service.FieldPricingService;
 import com.example.football.service.FootballFieldService;
 import com.example.football.service.TimeSlotService;
 import com.example.football.service.PromotionService;
@@ -27,6 +28,7 @@ public class HomeController {
     private final TimeSlotService timeSlotService;
     private final BookingService bookingService;
     private final PromotionService promotionService;
+    private final FieldPricingService fieldPricingService;
 
     /**
      * Trang chủ & Danh sách sân bóng có bộ lọc theo loại sân (Sân 5, Sân 7, Sân 11) và từ khóa.
@@ -70,6 +72,7 @@ public class HomeController {
         model.addAttribute("timeSlots", timeSlots);
         model.addAttribute("bookedSlotIds", bookedSlotIds);
         model.addAttribute("selectedDate", selectedDate);
+        model.addAttribute("selectedFieldPrice", fieldPricingService.getPriceForDate(field, selectedDate));
         model.addAttribute("minDate", today);
         model.addAttribute("bookingForm", bookingForm);
         model.addAttribute("publicPromotions", promotionService.getPublicPromotionsForField(fieldId));

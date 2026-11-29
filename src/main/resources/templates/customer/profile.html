@@ -81,7 +81,7 @@
                               class="badge bg-danger fs-6">ĐANG BỊ TẠM KHÓA</span>
                     </div>
                     <div class="small text-muted">
-                        Số gậy phạt giữ chỗ quá hạn 5 phút:
+                        Số gậy phạt giữ chỗ quá hạn 10 phút:
                         <strong th:classappend="${userProfile.strikeCount > 0 ? 'text-danger' : 'text-success'}"
                                 th:text="${userProfile.strikeCount} + ' / 3'">0 / 3</strong>
                     </div>
@@ -283,7 +283,7 @@
                         <td class="text-start fw-bold text-primary" th:text="${b.bookingCode}"></td>
                         <td class="text-start fw-semibold" th:text="${b.field.name}"></td>
                         <td class="text-center" th:text="${#temporals.format(b.bookingDate, 'dd/MM/yyyy')}"></td>
-                        <td class="text-start" th:text="${b.timeSlot.slotName}"></td>
+                        <td class="text-start" th:text="${b.bookingSlotName} + ' (' + ${b.bookingTimeRangeDisplay} + ')'"></td>
                         <td class="text-end fw-bold text-success"
                             th:text="${#numbers.formatDecimal(b.totalPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'"></td>
                         <td class="text-center">
@@ -297,7 +297,10 @@
                                   th:text="${b.status.displayName}"></span>
                         </td>
                         <td class="text-center">
-                            <a th:href="@{/booking/result/{id}(id=${b.id})}" class="btn btn-outline-primary py-2 px-3">
+                            <a th:if="${(b.paymentStatus.name() == 'PAID' or b.status.name() == 'CONFIRMED')
+                                       and b.status.name() != 'EXPIRED_UNPAID'
+                                       and !#strings.startsWith(b.status.name(), 'CANCELLED')}"
+                               th:href="@{/booking/result/{id}(id=${b.id})}" class="btn btn-outline-primary py-2 px-3">
                                 <i class="bi bi-eye me-1"></i>Xem
                             </a>
                         </td>

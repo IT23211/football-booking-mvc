@@ -32,6 +32,18 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeMenu == 'payments' ? 'active' : ''}"
+                   th:href="@{/owner/payments}">
+                    <i class="bi bi-credit-card-2-front-fill me-2"></i>Lịch sử thanh toán
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeMenu == 'refunds' ? 'active' : ''}"
+                   th:href="@{/owner/refunds}">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>Khoản cần hoàn
+                </a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link" th:classappend="${activeMenu == 'counter' ? 'active' : ''}"
                    th:href="@{/owner/bookings/counter-new}">
                     <i class="bi bi-cash-coin me-2"></i>Đặt Sân Tại Quầy (100% TM)
@@ -47,6 +59,12 @@
                 <a class="nav-link" th:classappend="${activeMenu == 'timeslots' ? 'active' : ''}"
                    th:href="@{/owner/timeslots}">
                     <i class="bi bi-clock-history me-2"></i>Ca đá & Phụ phí Giờ vàng
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeMenu == 'schedule' ? 'active' : ''}"
+                   th:href="@{/owner/schedule}">
+                    <i class="bi bi-calendar3 me-2"></i>Lịch sân theo ngày
                 </a>
             </li>
             <li class="nav-item">

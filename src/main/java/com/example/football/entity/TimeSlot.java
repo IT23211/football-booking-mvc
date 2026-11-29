@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 @Entity
 @Table(name = "time_slots", uniqueConstraints = {
@@ -47,6 +48,11 @@ public class TimeSlot {
     protected void onSave() {
         if (this.peakHourExtraFee == null) {
             this.peakHourExtraFee = BigDecimal.ZERO;
+        }
+        if (this.startTime != null && this.endTime != null) {
+            String range = DateTimeFormatter.ofPattern("HH:mm").format(startTime)
+                    + " - " + DateTimeFormatter.ofPattern("HH:mm").format(endTime);
+            this.slotName = "Ca " + range;
         }
         this.peakHour = this.peakHourExtraFee.compareTo(BigDecimal.ZERO) > 0;
     }

@@ -44,6 +44,13 @@
                     <img th:src="${field.imageUrl}" th:alt="${field.name}"
                          class="img-fluid w-100 rounded mb-3"
                          style="height: 200px; object-fit: cover;">
+                    <div class="row g-2 mb-3" th:if="${!#lists.isEmpty(field.images)}">
+                        <div class="col-4 col-md-3" th:each="image : ${field.images}">
+                            <img th:src="${image.imageUrl}" th:alt="${field.name}"
+                                 class="img-fluid w-100 rounded"
+                                 style="height: 200px; object-fit: cover;">
+                        </div>
+                    </div>
 
                     <div class="mb-2">
                         <span class="badge bg-dark" th:text="${field.fieldCode} + ' • ' + ${field.fieldType.displayName}"></span>
@@ -51,15 +58,31 @@
 
                     <h5 class="fs-5 fw-semibold text-dark mb-2" th:text="${field.name}"></h5>
                     <p class="small text-muted text-break mb-3" th:text="${field.description}"></p>
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <div class="h-100 p-3 border rounded-3 bg-light">
+                                <div class="small text-muted mb-1">Mặt sân</div>
+                                <div class="text-break fw-medium"
+                                     th:text="${#strings.isEmpty(field.playingSurface) ? 'Chưa cập nhật' : field.playingSurface}"></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="h-100 p-3 border rounded-3 bg-light">
+                                <div class="small text-muted mb-1">Tiện ích</div>
+                                <div class="text-break fw-medium"
+                                     th:text="${#strings.isEmpty(field.amenities) ? 'Chưa cập nhật' : field.amenities}"></div>
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="p-3 border rounded-3 bg-light mb-3">
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="fw-medium text-dark">Giá gốc mỗi ca (90 phút):</span>
+                            <span class="fw-medium text-dark">Giá sân cho ngày đã chọn:</span>
                             <span class="fs-5 fw-bold text-success"
-                                  th:text="${#numbers.formatDecimal(field.basePricePerSlot, 0, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+                                  th:text="${#numbers.formatDecimal(selectedFieldPrice, 0, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
                         </div>
                         <div class="small text-muted mt-1">
-                            * Các khung giờ cao điểm buổi chiều tối cộng thêm phụ phí giờ vàng tương ứng.
+                            * Giá ngày thường/cuối tuần/ngày lễ được áp dụng theo ngày đã chọn; ca cao điểm có thể cộng thêm phụ phí.
                         </div>
                     </div>
 
@@ -69,7 +92,7 @@
                         </div>
                         <ul class="mb-0 ps-3 text-dark">
                             <li>Bắt buộc <strong>thanh toán 100% giá trị ca đá</strong> qua cổng VNPay / VietQR (Không nhận đặt cọc).</li>
-                            <li>Đơn giữ chỗ tạm thời trong <strong>5 phút</strong> để thanh toán. Bỏ ngang quá 3 lần sẽ bị tạm khóa tài khoản 24h.</li>
+                            <li>Đơn giữ chỗ tạm thời trong <strong>10 phút</strong> để thanh toán. Bỏ ngang quá 3 lần sẽ bị tạm khóa tài khoản 24h.</li>
                             <li>Đơn đã thanh toán thành công <strong>không hoàn tiền dưới mọi hình thức</strong> nếu tự ý hủy hoặc vắng mặt.</li>
                         </ul>
                     </div>
@@ -88,7 +111,7 @@
                     <form th:action="@{/fields/{id}(id=${field.id})}" method="get" class="row g-3 align-items-end">
                         <div class="col-12 col-md-8">
                             <label class="form-label fw-medium">Ngày nhận sân đá bóng</label>
-                            <input type="date" name="date" class="form-control"
+                            <input type="date" name="date" class="form-control py-2"
                                    th:value="${selectedDate}" th:min="${minDate}" onchange="this.form.submit()">
                         </div>
                         <div class="col-12 col-md-4">
@@ -124,7 +147,7 @@
                         <div class="row g-3 mb-4">
                             <div class="col-12 col-md-6" th:each="slot : ${timeSlots}">
                                 <th:block th:with="isBooked=${bookedSlotIds.contains(slot.id)},
-                                                   slotTotalPrice=${field.basePricePerSlot.add(slot.peakHourExtraFee)}">
+                                                   slotTotalPrice=${selectedFieldPrice.add(slot.peakHourExtraFee)}">
                                     <input type="radio"
                                            class="slot-radio-input"
                                            name="timeSlotId"
@@ -174,7 +197,7 @@
                                     <span class="badge" th:classappend="${p.stopped} ? 'bg-secondary' : 'bg-success'" th:text="${p.displayStatus.displayName}"></span>
                                 </div>
                                 <div class="row g-2 align-items-end mt-2">
-                                    <div class="col-12 col-md-8"><label class="form-label fw-medium">Mã khuyến mại</label><input id="promoCode" name="promoCode" class="form-control text-uppercase" maxlength="50" placeholder="Nhập mã khuyến mại"></div>
+                                    <div class="col-12 col-md-8"><label class="form-label fw-medium">Mã khuyến mại</label><input id="promoCode" name="promoCode" class="form-control py-2 text-uppercase" maxlength="50" placeholder="Nhập mã khuyến mại"></div>
                                     <div class="col-12 col-md-4"><button type="button" id="applyPromo" class="btn btn-outline-success py-2 px-3 w-100">Áp dụng</button></div>
                                 </div>
                                 <div id="promoPreview" class="small mt-3"></div>
@@ -191,7 +214,7 @@
                                 <div>
                                     <div class="fw-semibold text-dark">Thanh toán 100% qua Cổng VNPay / VietQR (HMAC-SHA512)</div>
                                     <div class="small text-muted">
-                                        Sân được giữ khóa tạm thời trong <strong>5 phút</strong> để hoàn tất thanh toán.
+                                        Sân được giữ khóa tạm thời trong <strong>10 phút</strong> để hoàn tất thanh toán.
                                         Ngay sau khi thanh toán thành công, vé điện tử kèm mã QR sẽ gửi về Email của bạn.
                                     </div>
                                 </div>
@@ -210,7 +233,7 @@
                             <a th:href="@{/}" class="btn btn-outline-secondary py-2 px-3">Quay lại</a>
                             <button th:if="${field.status.name() == 'ACTIVE'}" type="submit"
                                     class="btn btn-success py-2 px-3 fw-semibold">
-                                <i class="bi bi-credit-card-fill me-1"></i>Đặt Sân & Thanh Toán 100% Ngay (Giữ chỗ 5 phút)
+                                <i class="bi bi-credit-card-fill me-1"></i>Đặt Sân & Thanh Toán 100% Ngay (Giữ chỗ 10 phút)
                             </button>
                         </div>
 

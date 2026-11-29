@@ -29,6 +29,7 @@ class PromotionServiceTest {
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
     private AuditLogService auditLogService;
+    private FieldPricingService fieldPricingService;
     private PromotionService service;
 
     @BeforeEach
@@ -42,9 +43,12 @@ class PromotionServiceTest {
         userRepository = mock(UserRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
         auditLogService = mock(AuditLogService.class);
+        fieldPricingService = mock(FieldPricingService.class);
+        when(fieldPricingService.getPriceForDate(any(), any()))
+                .thenAnswer(invocation -> ((FootballField) invocation.getArgument(0)).getBasePricePerSlot());
         service = new PromotionService(promotionRepository, versionRepository, reservationRepository,
                 bookingRepository, fieldRepository, timeSlotRepository, userRepository, passwordEncoder,
-                auditLogService);
+                auditLogService, fieldPricingService);
     }
 
     @Test
@@ -86,20 +90,21 @@ class PromotionServiceTest {
     @Test
     void reservationChecksCapacityAfterAcquiringPromotionWriteLock() {
         User owner = User.builder().id(1L).build();
+        User customer = User.builder().id(2L).build();
         Promotion promotion = promotion(owner, DiscountType.FIXED_AMOUNT, "1000", "06:00", "07:00");
-        promotion.setMaxTotalUses(1);
-        promotion.setReservedCount(1);
+        promotion.setMaxUsesPerCustomer(1);
         FootballField field = FootballField.builder().id(4L).createdBy(owner)
                 .basePricePerSlot(new BigDecimal("10000")).build();
         TimeSlot slot = TimeSlot.builder().startTime(LocalTime.of(6, 0))
                 .endTime(LocalTime.of(7, 0)).peakHourExtraFee(BigDecimal.ZERO).build();
         mockPreview(promotion, field, slot);
         when(promotionRepository.findByCodeWithLock("PROMO")).thenReturn(Optional.of(promotion));
+        when(reservationRepository.countUserUses(promotion.getId(), customer.getId())).thenReturn(1L);
         Booking booking = Booking.builder().id(9L).holdExpiresAt(LocalDateTime.now(PromotionService.VN_ZONE).plusMinutes(5)).build();
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () ->
                 service.reserveForBooking(4L, LocalDate.now(PromotionService.VN_ZONE),
-                        slot.getStartTime(), slot.getEndTime(), "PROMO", null, booking));
+                        slot.getStartTime(), slot.getEndTime(), "PROMO", customer, booking));
 
         assertEquals("Mã khuyến mại đã hết lượt sử dụng", error.getMessage());
         verify(promotionRepository).findByCodeWithLock("PROMO");

@@ -54,6 +54,9 @@ public class PromotionVersion {
     @Column(name = "max_uses_per_customer")
     private Integer maxUsesPerCustomer;
 
+    @Column(name = "max_discount_amount", precision = 12, scale = 2)
+    private BigDecimal maxDiscountAmount;
+
     @Column(name = "changed_by", nullable = false, length = 50)
     private String changedBy;
 

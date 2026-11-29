@@ -7,11 +7,13 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "football_fields", indexes = {
         @Index(name = "idx_fields_type_status", columnList = "field_type, status")
-})
+}, uniqueConstraints = @UniqueConstraint(name = "uk_field_name", columnNames = "name"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -37,11 +39,28 @@ public class FootballField {
     @Column(name = "base_price_per_slot", nullable = false, precision = 12, scale = 2)
     private BigDecimal basePricePerSlot;
 
+    @Column(name = "weekend_price_per_slot", nullable = false, precision = 12, scale = 2)
+    private BigDecimal weekendPricePerSlot;
+
+    @Column(name = "holiday_price_per_slot", nullable = false, precision = 12, scale = 2)
+    private BigDecimal holidayPricePerSlot;
+
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "playing_surface", length = 100)
+    private String playingSurface;
+
+    @Column(name = "amenities", columnDefinition = "TEXT")
+    private String amenities;
+
     @Column(name = "image_url", length = 255)
     private String imageUrl;
+
+    @OneToMany(mappedBy = "field", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder ASC")
+    @Builder.Default
+    private List<FootballFieldImage> images = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
@@ -68,10 +87,21 @@ public class FootballField {
         if (this.status == null) {
             this.status = FieldStatus.ACTIVE;
         }
+        applyDefaultPrices();
     }
 
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
+        applyDefaultPrices();
+    }
+
+    private void applyDefaultPrices() {
+        if (this.weekendPricePerSlot == null) {
+            this.weekendPricePerSlot = this.basePricePerSlot;
+        }
+        if (this.holidayPricePerSlot == null) {
+            this.holidayPricePerSlot = this.basePricePerSlot;
+        }
     }
 }

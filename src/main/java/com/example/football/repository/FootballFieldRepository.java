@@ -5,6 +5,7 @@ import com.example.football.enums.FieldStatus;
 import com.example.football.enums.FieldType;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,9 +21,18 @@ public interface FootballFieldRepository extends JpaRepository<FootballField, Lo
 
     boolean existsByFieldCode(String fieldCode);
 
+    boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+
     List<FootballField> findByStatusOrderByIdAsc(FieldStatus status);
 
     List<FootballField> findAllByOrderByIdDesc();
+
+    List<FootballField> findByCreatedBy_UsernameOrderByIdDesc(String ownerUsername);
+
+    @EntityGraph(attributePaths = "images")
+    Optional<FootballField> findWithImagesById(Long id);
 
     /**
      * Khóa bi quan dòng sân bóng (PESSIMISTIC_WRITE - SELECT ... FOR UPDATE)
@@ -38,7 +48,7 @@ public interface FootballFieldRepository extends JpaRepository<FootballField, Lo
               AND (:keyword IS NULL OR :keyword = ''
                    OR LOWER(f.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(f.fieldCode) LIKE LOWER(CONCAT('%', :keyword, '%')))
-              AND f.status <> com.example.football.enums.FieldStatus.INACTIVE
+              AND f.status = com.example.football.enums.FieldStatus.ACTIVE
             ORDER BY f.status ASC, f.id ASC
             """)
     List<FootballField> searchAvailableFields(@Param("fieldType") FieldType fieldType,

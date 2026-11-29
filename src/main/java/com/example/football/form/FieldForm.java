@@ -1,6 +1,5 @@
 package com.example.football.form;
 
-import com.example.football.enums.FieldStatus;
 import com.example.football.enums.FieldType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -13,6 +12,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Form thêm/sửa sân bóng (Loại bỏ hoàn toàn khái niệm deposit, chỉ thu 100% theo basePricePerSlot).
@@ -41,14 +41,28 @@ public class FieldForm {
     @DecimalMin(value = "50000", message = "Giá thuê sân tối thiểu từ 50.000 VNĐ")
     private BigDecimal basePricePerSlot;
 
+    @NotNull(message = "Vui lòng nhập giá cuối tuần")
+    @DecimalMin(value = "50000", message = "Giá thuê sân tối thiểu từ 50.000 VNĐ")
+    private BigDecimal weekendPricePerSlot;
+
+    @NotNull(message = "Vui lòng nhập giá ngày lễ")
+    @DecimalMin(value = "50000", message = "Giá thuê sân tối thiểu từ 50.000 VNĐ")
+    private BigDecimal holidayPricePerSlot;
+
+    private String currentPassword;
+
     @Size(max = 2000, message = "Mô tả sân tối đa 2000 ký tự")
     private String description;
 
-    @NotNull(message = "Vui lòng chọn trạng thái hoạt động")
-    @Builder.Default
-    private FieldStatus status = FieldStatus.ACTIVE;
-
     private String existingImageUrl;
 
-    private MultipartFile imageFile;
+    @Size(max = 2000, message = "Mặt sân tối đa 2000 ký tự")
+    private String playingSurface;
+
+    @Size(max = 2000, message = "Tiện ích tối đa 2000 ký tự")
+    private String amenities;
+
+    private List<MultipartFile> imageFiles;
+
+    private Integer coverImageIndex;
 }

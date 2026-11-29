@@ -1,9 +1,7 @@
 package com.example.football.form;
 
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,10 +18,6 @@ import java.time.LocalTime;
 public class TimeSlotForm {
 
     private Long id;
-
-    @NotBlank(message = "Tên ca đá không được để trống")
-    @Size(max = 50, message = "Tên ca đá tối đa 50 ký tự")
-    private String slotName;
 
     @NotNull(message = "Giờ bắt đầu không được để trống")
     @DateTimeFormat(pattern = "HH:mm")
