@@ -8,7 +8,12 @@
 <h1 class="fs-3 fw-bold text-dark mb-3">Lịch sử phiên bản: <span th:text="${promotion.code}"></span></h1>
 <div class="card border rounded-3 shadow-sm"><div class="card-body p-0"><div class="table-responsive"><table class="table table-bordered table-hover align-middle mb-0">
 <thead class="table-light"><tr><th>Phiên bản</th><th>Tên</th><th>Giảm giá</th><th>Hiệu lực</th><th>Ngày áp dụng</th><th>Người đổi</th><th>Ghi chú</th></tr></thead>
-<tbody><tr th:each="v : ${versions}"><td th:text="${v.versionNumber}"></td><td th:text="${v.name}"></td><td th:text="${v.discountType.displayName} + ' ' + ${v.discountValue}"></td><td th:text="${#temporals.format(v.startAt,'dd/MM/yyyy HH:mm')} + ' - ' + ${#temporals.format(v.endAt,'dd/MM/yyyy HH:mm')}"></td><td th:text="${v.applicableDays}"></td><td th:text="${v.changedBy}"></td><td th:text="${v.changeNote}"></td></tr></tbody>
+<tbody><tr th:each="v : ${versions}">
+<td th:text="${v.versionNumber}"></td><td th:text="${v.name}"></td>
+<td th:text="${v.discountType.displayName} + ' ' + ${v.discountValue}"></td>
+<td th:text="${#temporals.format(v.startAt,'dd/MM/yyyy HH:mm')} + ' - ' + ${#temporals.format(v.endAt,'dd/MM/yyyy HH:mm')}"></td>
+<td th:text="${v.applicableDays == null ? '' : v.applicableDays.replace('MONDAY','Thứ Hai').replace('TUESDAY','Thứ Ba').replace('WEDNESDAY','Thứ Tư').replace('THURSDAY','Thứ Năm').replace('FRIDAY','Thứ Sáu').replace('SATURDAY','Thứ Bảy').replace('SUNDAY','Chủ nhật')}"></td>
+<td th:text="${v.changedBy}"></td><td th:text="${v.changeNote}"></td></tr></tbody>
 </table></div></div></div>
 <a th:href="@{/owner/promotions}" class="btn btn-outline-secondary py-2 px-3 mt-3">Quay lại</a>
 </div></main></div></body></html>

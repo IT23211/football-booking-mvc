@@ -63,7 +63,7 @@
                                     </tr>
                                     <tr>
                                         <th class="bg-light text-start">Ca đá</th>
-                                        <td class="text-start" th:text="${booking.timeSlot.slotName} + ' (' + ${booking.timeSlot.timeRangeDisplay} + ')'"></td>
+                                        <td class="text-start" th:text="${booking.bookingSlotName} + ' (' + ${booking.bookingTimeRangeDisplay} + ')'"></td>
                                     </tr>
                                     <tr>
                                         <th class="bg-light text-start">Giá gốc + Phụ phí</th>
@@ -99,7 +99,8 @@
 
                         <!-- Mã QR vé nhận sân sinh bởi ZXing -->
                         <div class="col-12 col-md-5 text-center">
-                            <div th:if="${qrBase64 != null}" class="p-3 bg-light rounded-3 d-inline-block border">
+                            <div th:if="${qrBase64 != null}"
+                                 class="p-3 bg-light rounded-3 d-inline-block border">
                                 <img th:src="${qrBase64}" alt="QR Code Check-in" class="img-fluid rounded" style="max-width: 190px;">
                                 <div class="fw-semibold text-dark mt-2">MÃ QR CHECK-IN TẠI SÂN</div>
                                 <div class="small text-muted">Đưa mã này cho quản lý sân khi nhận sân</div>

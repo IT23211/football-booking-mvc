@@ -65,7 +65,7 @@ public class VnPayService {
 
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         String createDate = now.format(VNP_DATE_FORMAT);
-        String expireDate = now.plusMinutes(5).format(VNP_DATE_FORMAT);
+        String expireDate = now.plusMinutes(10).format(VNP_DATE_FORMAT);
 
         Map<String, String> vnpParams = new TreeMap<>();
         vnpParams.put("vnp_Version", version.trim());
@@ -76,7 +76,7 @@ public class VnPayService {
         vnpParams.put("vnp_TxnRef", txnRef);
         vnpParams.put("vnp_OrderInfo", "Thanh toan dat san ma don " + booking.getBookingCode());
         vnpParams.put("vnp_OrderType", orderType.trim());
-        vnpParams.put("vnp_Locale", "vn");
+        vnpParams.put("vnp_Locale", resolveVnpLocale(request));
         vnpParams.put("vnp_ReturnUrl", resolveReturnUrl(request));
         vnpParams.put("vnp_IpAddr", getClientIp(request));
         vnpParams.put("vnp_CreateDate", createDate);
@@ -212,5 +212,22 @@ public class VnPayService {
             return "127.0.0.1";
         }
         return ip;
+    }
+
+    private String resolveVnpLocale(HttpServletRequest request) {
+        if (request == null) return "vn";
+        String selected = request.getParameter("lang");
+        if (selected == null && request.getSession(false) != null) {
+            Object sessionLocale = request.getSession(false).getAttribute("LANGUAGE");
+            if (sessionLocale != null) selected = sessionLocale.toString();
+        }
+        if (selected == null && request.getCookies() != null) {
+            for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
+                if ("lang".equals(cookie.getName())) selected = cookie.getValue();
+            }
+        }
+        if (selected == null) selected = request.getHeader("Accept-Language");
+        if (selected == null) return "vn";
+        return selected.trim().toLowerCase(Locale.ROOT).startsWith("en") ? "en" : "vn";
     }
 }

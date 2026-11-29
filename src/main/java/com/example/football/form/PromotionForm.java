@@ -36,5 +36,6 @@ public class PromotionForm {
 
     private Integer maxTotalUses;
     private Integer maxUsesPerCustomer;
+    private BigDecimal maxDiscountAmount;
     private String currentPassword;
 }

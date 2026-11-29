@@ -2,10 +2,13 @@ package com.example.football.controller;
 
 import com.example.football.entity.Booking;
 import com.example.football.entity.PaymentTransaction;
+import com.example.football.enums.BookingStatus;
+import com.example.football.enums.PaymentStatus;
 import com.example.football.exception.SlotAlreadyBookedException;
 import com.example.football.form.CustomerBookingForm;
 import com.example.football.integration.payment.VnPayService;
 import com.example.football.service.BookingService;
+import com.example.football.service.FinancialReportService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +28,11 @@ public class CustomerBookingController {
 
     private final BookingService bookingService;
     private final VnPayService vnPayService;
+    private final FinancialReportService financialReportService;
 
     /**
      * Xử lý đặt sân trực tuyến từ trang chi tiết sân bóng.
-     * Bắt buộc thanh toán 100% qua VNPay/VietQR, giữ chỗ tối đa 5 phút (Anti-Slot Hoarding).
+     * Bắt buộc thanh toán 100% qua VNPay/VietQR, giữ chỗ tối đa 10 phút (Anti-Slot Hoarding).
      */
     @PostMapping("/create")
     public String createBooking(@Valid @ModelAttribute("bookingForm") CustomerBookingForm bookingForm,
@@ -84,14 +88,21 @@ public class CustomerBookingController {
         Booking booking = bookingService.getBookingForUserCheckingOwnership(
                 bookingId, authentication.getName(), request.getRemoteAddr());
 
-        String qrContent = String.format("FOOTBALL_TICKET|CODE=%s|FIELD=%s|DATE=%s|SLOT=%s|TOTAL=%s|STATUS=%s",
-                booking.getBookingCode(),
-                booking.getField().getFieldCode(),
-                booking.getBookingDate(),
-                booking.getTimeSlot().getTimeRangeDisplay(),
-                booking.getTotalPrice(),
-                booking.getStatus().name());
-        String qrBase64 = vnPayService.generateQrCodeBase64(qrContent, 220, 220);
+        boolean qrEligible = (booking.getPaymentStatus() == PaymentStatus.PAID
+                || booking.getStatus() == BookingStatus.CONFIRMED)
+                && booking.getStatus() != BookingStatus.EXPIRED_UNPAID
+                && !booking.getStatus().name().startsWith("CANCELLED");
+        String qrBase64 = null;
+        if (qrEligible) {
+            String qrContent = String.format("FOOTBALL_TICKET|CODE=%s|FIELD=%s|DATE=%s|SLOT=%s|TOTAL=%s|STATUS=%s",
+                    booking.getBookingCode(),
+                    booking.getField().getFieldCode(),
+                    booking.getBookingDate(),
+                    booking.getTimeSlot().getTimeRangeDisplay(),
+                    booking.getTotalPrice(),
+                    booking.getStatus().name());
+            qrBase64 = vnPayService.generateQrCodeBase64(qrContent, 220, 220);
+        }
 
         model.addAttribute("booking", booking);
         model.addAttribute("qrBase64", qrBase64);
@@ -106,6 +117,13 @@ public class CustomerBookingController {
         List<Booking> bookings = bookingService.getBookingsByUsername(authentication.getName());
         model.addAttribute("bookings", bookings);
         return "customer/my-bookings";
+    }
+
+    @GetMapping("/payment-history")
+    public String paymentHistory(Authentication authentication, Model model) {
+        model.addAttribute("transactions",
+                financialReportService.getCustomerPaymentHistory(authentication.getName()));
+        return "customer/payment-history";
     }
 
     /**

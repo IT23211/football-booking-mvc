@@ -54,7 +54,10 @@
                         <span th:if="${p.displayStatus.name() == 'ENDED'}" class="badge bg-secondary" th:text="${p.displayStatus.displayName}">Đã kết thúc</span>
                         <span th:if="${p.displayStatus.name() == 'STOPPED'}" class="badge bg-danger" th:text="${p.displayStatus.displayName}">Đã ngừng áp dụng</span>
                     </td>
-                    <td class="text-end" th:text="${p.usedCount} + ' / ' + (${p.maxTotalUses} ?: '∞')"></td>
+                    <td class="text-end">
+                        <span th:text="${p.usedCount} + ' lượt đã dùng'"></span>
+                        <div class="small text-muted" th:text="'Tối đa ' + (${p.maxUsesPerCustomer} ?: 1) + ' lượt/người'"></div>
+                    </td>
                     <td class="text-center">
                         <div class="promo-action-row">
                         <a class="btn btn-sm btn-outline-secondary py-2 px-2" th:href="@{/owner/promotions/{id}/versions(id=${p.id})}">Lịch sử</a>

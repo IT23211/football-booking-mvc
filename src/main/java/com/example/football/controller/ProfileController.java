@@ -133,7 +133,10 @@ public class ProfileController {
 
         long totalBookings = bookings.size();
         long confirmedOrCompletedCount = bookings.stream()
-                .filter(b -> b.getStatus() == BookingStatus.CONFIRMED || b.getStatus() == BookingStatus.COMPLETED)
+                .filter(b -> b.getStatus() == BookingStatus.CONFIRMED
+                        || b.getStatus() == BookingStatus.ARRIVED
+                        || b.getStatus() == BookingStatus.NO_SHOW_PENDING
+                        || b.getStatus() == BookingStatus.COMPLETED)
                 .count();
         BigDecimal totalPaidAmount = bookings.stream()
                 .filter(b -> b.getPaymentStatus() == PaymentStatus.PAID || b.getPaymentStatus() == PaymentStatus.FORFEITED)

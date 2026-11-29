@@ -20,6 +20,9 @@
             <p class="small text-muted mb-0">Bảo vệ chính chủ chống tấn công IDOR - Chỉ hiển thị và cho phép thao tác trên đơn của chính bạn</p>
         </div>
         <div class="d-grid d-sm-flex gap-2 justify-content-sm-end">
+            <a th:href="@{/booking/payment-history}" class="btn btn-outline-primary py-2 px-3 fw-semibold">
+                <i class="bi bi-credit-card-2-front me-1"></i>Lịch sử thanh toán
+            </a>
             <a th:href="@{/}" class="btn btn-success py-2 px-3 fw-semibold">
                 <i class="bi bi-plus-circle me-1"></i>Đặt sân mới
             </a>
@@ -69,8 +72,8 @@
                         </td>
                         <td class="text-center fw-semibold" th:text="${#temporals.format(b.bookingDate, 'dd/MM/yyyy')}"></td>
                         <td class="text-start">
-                            <div th:text="${b.timeSlot.slotName}"></div>
-                            <small class="text-muted" th:text="${b.timeSlot.timeRangeDisplay}"></small>
+                            <div th:text="${b.bookingSlotName}"></div>
+                            <small class="text-muted" th:text="${b.bookingTimeRangeDisplay}"></small>
                         </td>
                         <td class="text-end">
                             <div class="fw-bold text-danger"
@@ -91,7 +94,10 @@
                                     <i class="bi bi-credit-card-fill me-1"></i>Thanh toán VNPay
                                 </a>
 
-                                <a th:href="@{/booking/result/{id}(id=${b.id})}" class="btn btn-outline-primary py-2 px-3">
+                                <a th:if="${(b.paymentStatus.name() == 'PAID' or b.status.name() == 'CONFIRMED')
+                                             and b.status.name() != 'EXPIRED_UNPAID'
+                                             and !#strings.startsWith(b.status.name(), 'CANCELLED')}"
+                                   th:href="@{/booking/result/{id}(id=${b.id})}" class="btn btn-outline-primary py-2 px-3">
                                     <i class="bi bi-qr-code me-1"></i>Vé QR
                                 </a>
 

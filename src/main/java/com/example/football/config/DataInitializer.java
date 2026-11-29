@@ -5,6 +5,7 @@ import com.example.football.entity.TimeSlot;
 import com.example.football.entity.User;
 import com.example.football.entity.Promotion;
 import com.example.football.entity.PromotionVersion;
+import com.example.football.entity.OperatingHours;
 import com.example.football.enums.DiscountType;
 import com.example.football.enums.FieldStatus;
 import com.example.football.enums.FieldType;
@@ -14,6 +15,7 @@ import com.example.football.repository.TimeSlotRepository;
 import com.example.football.repository.UserRepository;
 import com.example.football.repository.PromotionRepository;
 import com.example.football.repository.PromotionVersionRepository;
+import com.example.football.repository.OperatingHoursRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -40,15 +43,27 @@ public class DataInitializer implements CommandLineRunner {
     private final JdbcTemplate jdbcTemplate;
     private final PromotionRepository promotionRepository;
     private final PromotionVersionRepository promotionVersionRepository;
+    private final OperatingHoursRepository operatingHoursRepository;
 
     @Override
     @Transactional
     public void run(String... args) {
         ensureGeneratedColumnAndUniqueConstraint();
         User owner = initDefaultUsers();
+        initDefaultOperatingHours();
         initDefaultTimeSlots();
         initDefaultFootballFields(owner);
         initPromotions(owner);
+    }
+
+    private void initDefaultOperatingHours() {
+        if (!operatingHoursRepository.existsById(OperatingHours.SINGLETON_ID)) {
+            operatingHoursRepository.save(OperatingHours.builder()
+                    .id(OperatingHours.SINGLETON_ID)
+                    .openingTime(LocalTime.of(7, 0))
+                    .closingTime(LocalTime.of(22, 0))
+                    .build());
+        }
     }
 
     /**
@@ -60,13 +75,17 @@ public class DataInitializer implements CommandLineRunner {
     private void ensureGeneratedColumnAndUniqueConstraint() {
         try {
             String extra = jdbcTemplate.queryForObject("""
-                    SELECT EXTRA FROM INFORMATION_SCHEMA.COLUMNS
+                    SELECT CONCAT(EXTRA, '|', GENERATION_EXPRESSION) FROM INFORMATION_SCHEMA.COLUMNS
                     WHERE TABLE_SCHEMA = DATABASE()
                       AND TABLE_NAME = 'bookings'
                       AND COLUMN_NAME = 'active_slot_lock'
                     """, String.class);
 
-            if (extra == null || !extra.toUpperCase().contains("GENERATED")) {
+            String generatedDefinition = extra == null ? "" : extra.toUpperCase();
+            if (!generatedDefinition.contains("GENERATED")
+                    || !generatedDefinition.contains("ARRIVED")
+                    || !generatedDefinition.contains("NO_SHOW_PENDING")
+                    || !generatedDefinition.contains("NO_SHOW")) {
                 try {
                     jdbcTemplate.execute("ALTER TABLE bookings DROP INDEX uk_prevent_double_booking");
                 } catch (Exception ignored) {
@@ -78,7 +97,8 @@ public class DataInitializer implements CommandLineRunner {
                 jdbcTemplate.execute("""
                         ALTER TABLE bookings
                         ADD COLUMN active_slot_lock TINYINT GENERATED ALWAYS AS (
-                            CASE WHEN status IN ('PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED') THEN 1 ELSE NULL END
+                            CASE WHEN status IN ('PENDING_PAYMENT', 'CONFIRMED', 'ARRIVED',
+                                'NO_SHOW_PENDING', 'NO_SHOW', 'COMPLETED') THEN 1 ELSE NULL END
                         ) STORED
                         """);
                 log.info("[DB SCHEMA INIT] Đã chuyển cột active_slot_lock sang GENERATED ALWAYS AS ... STORED.");
@@ -173,17 +193,17 @@ public class DataInitializer implements CommandLineRunner {
         if (timeSlotRepository.count() == 0) {
             List<TimeSlot> slots = List.of(
                     TimeSlot.builder()
-                            .slotName("Ca 1 - Sáng Sớm (06:00 - 07:30)")
-                            .startTime(LocalTime.of(6, 0))
-                            .endTime(LocalTime.of(7, 30))
+                            .slotName("Ca 07:00 - 08:30")
+                            .startTime(LocalTime.of(7, 0))
+                            .endTime(LocalTime.of(8, 30))
                             .peakHour(false)
                             .peakHourExtraFee(BigDecimal.ZERO)
                             .active(true)
                             .build(),
                     TimeSlot.builder()
-                            .slotName("Ca 2 - Sáng (07:30 - 09:00)")
-                            .startTime(LocalTime.of(7, 30))
-                            .endTime(LocalTime.of(9, 0))
+                            .slotName("Ca 08:30 - 10:00")
+                            .startTime(LocalTime.of(8, 30))
+                            .endTime(LocalTime.of(10, 0))
                             .peakHour(false)
                             .peakHourExtraFee(BigDecimal.ZERO)
                             .active(true)
@@ -280,12 +300,12 @@ public class DataInitializer implements CommandLineRunner {
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         Promotion percentage = Promotion.builder()
                 .code("SANG15").name("Giảm 15% khung giờ thấp điểm")
-                .description("Giảm 15% cho ca sáng từ 06:00 đến 10:00")
+                .description("Giảm 15% cho ca sáng từ 07:00 đến 10:00")
                 .discountType(DiscountType.PERCENTAGE).discountValue(new BigDecimal("15"))
                 .startAt(now.minusDays(1)).endAt(now.plusMonths(3))
                 .applicableDays("MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY,SUNDAY")
-                .discountStartTime(LocalTime.of(6,0)).discountEndTime(LocalTime.of(10,0))
-                .maxTotalUses(200).maxUsesPerCustomer(3)
+                .discountStartTime(LocalTime.of(7,0)).discountEndTime(LocalTime.of(10,0))
+                .maxUsesPerCustomer(3).maxDiscountAmount(new BigDecimal("50000"))
                 .usedCount(0).reservedCount(0).stopped(false).currentVersion(1)
                 .owner(owner).createdBy(owner).updatedBy(owner).build();
         Promotion fixed = Promotion.builder()
@@ -294,8 +314,8 @@ public class DataInitializer implements CommandLineRunner {
                 .discountType(DiscountType.FIXED_AMOUNT).discountValue(new BigDecimal("30000"))
                 .startAt(now.minusDays(1)).endAt(now.plusMonths(3))
                 .applicableDays("SATURDAY,SUNDAY")
-                .discountStartTime(LocalTime.of(6,0)).discountEndTime(LocalTime.of(22,0))
-                .maxTotalUses(100).maxUsesPerCustomer(2)
+                .discountStartTime(LocalTime.of(7,0)).discountEndTime(LocalTime.of(22,0))
+                .maxUsesPerCustomer(2)
                 .usedCount(0).reservedCount(0).stopped(false).currentVersion(1)
                 .owner(owner).createdBy(owner).updatedBy(owner).build();
         for (Promotion p : promotionRepository.saveAll(List.of(percentage, fixed))) {
@@ -305,7 +325,7 @@ public class DataInitializer implements CommandLineRunner {
                     .discountValue(p.getDiscountValue()).startAt(p.getStartAt()).endAt(p.getEndAt())
                     .applicableDays(p.getApplicableDays()).discountStartTime(p.getDiscountStartTime())
                     .discountEndTime(p.getDiscountEndTime()).maxTotalUses(p.getMaxTotalUses())
-                    .maxUsesPerCustomer(p.getMaxUsesPerCustomer()).changedBy("owner")
+                    .maxUsesPerCustomer(p.getMaxUsesPerCustomer()).maxDiscountAmount(p.getMaxDiscountAmount()).changedBy("owner")
                     .changedAt(now).changeNote("Khởi tạo dữ liệu mẫu").build());
         }
         log.info("[DATA INIT] Đã khởi tạo dữ liệu khuyến mại mẫu.");

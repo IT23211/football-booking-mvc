@@ -238,7 +238,7 @@
                             <td class="text-start fw-bold text-primary" th:text="${b.bookingCode}"></td>
                             <td class="text-start fw-semibold" th:text="${b.field.name}"></td>
                             <td class="text-center" th:text="${#temporals.format(b.bookingDate, 'dd/MM/yyyy')}"></td>
-                            <td class="text-start" th:text="${b.timeSlot.slotName}"></td>
+                            <td class="text-start" th:text="${b.bookingSlotName} + ' (' + ${b.bookingTimeRangeDisplay} + ')'"></td>
                             <td class="text-end fw-semibold"
                                 th:text="${#numbers.formatDecimal(b.totalPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'"></td>
                             <td class="text-end fw-bold text-success"

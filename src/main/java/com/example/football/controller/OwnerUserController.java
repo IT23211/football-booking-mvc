@@ -59,12 +59,18 @@ public class OwnerUserController {
 
             long totalBookings = userBookings.size();
             long confirmedOrCompletedCount = userBookings.stream()
-                    .filter(b -> b.getStatus() == BookingStatus.CONFIRMED || b.getStatus() == BookingStatus.COMPLETED)
+                    .filter(b -> b.getStatus() == BookingStatus.CONFIRMED
+                            || b.getStatus() == BookingStatus.ARRIVED
+                            || b.getStatus() == BookingStatus.NO_SHOW_PENDING
+                            || b.getStatus() == BookingStatus.COMPLETED)
                     .count();
             long cancelledOrExpiredCount = userBookings.stream()
                     .filter(b -> b.getStatus() == BookingStatus.CANCELLED_NO_REFUND
+                            || b.getStatus() == BookingStatus.CANCELLED_REFUND_PENDING
+                            || b.getStatus() == BookingStatus.CANCELLED_REFUNDED
                             || b.getStatus() == BookingStatus.EXPIRED_UNPAID
-                            || b.getStatus() == BookingStatus.NO_SHOW)
+                            || b.getStatus() == BookingStatus.NO_SHOW
+                            || b.getStatus() == BookingStatus.NO_SHOW_COMPLETE)
                     .count();
             BigDecimal totalSpent = userBookings.stream()
                     .filter(b -> b.getPaymentStatus() == PaymentStatus.PAID || b.getPaymentStatus() == PaymentStatus.FORFEITED)

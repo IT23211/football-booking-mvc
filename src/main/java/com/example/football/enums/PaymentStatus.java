@@ -6,7 +6,9 @@ import lombok.Getter;
 public enum PaymentStatus {
     UNPAID("Chưa thanh toán (0%)", "bg-secondary"),
     PAID("Đã thanh toán 100%", "bg-success"),
-    FORFEITED("Mất 100% phí (Do hủy / Bỏ sân)", "bg-danger");
+    FORFEITED("Đã thu - Không hoàn", "bg-danger"),
+    REFUND_PENDING("Chờ hoàn tiền", "bg-warning text-dark"),
+    REFUNDED("Đã hoàn 100%", "bg-info text-dark");
 
     private final String displayName;
     private final String badgeClass;

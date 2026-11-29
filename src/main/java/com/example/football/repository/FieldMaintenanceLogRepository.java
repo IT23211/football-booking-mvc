@@ -23,6 +23,16 @@ public interface FieldMaintenanceLogRepository extends JpaRepository<FieldMainte
 
     @Query("""
             SELECT m FROM FieldMaintenanceLog m
+            LEFT JOIN FETCH m.timeSlot ts
+            WHERE m.field.id = :fieldId AND m.maintenanceDate BETWEEN :startDate AND :endDate
+            ORDER BY m.maintenanceDate ASC, m.createdAt ASC
+            """)
+    List<FieldMaintenanceLog> findByFieldIdAndDateRange(@Param("fieldId") Long fieldId,
+                                                        @Param("startDate") LocalDate startDate,
+                                                        @Param("endDate") LocalDate endDate);
+
+    @Query("""
+            SELECT m FROM FieldMaintenanceLog m
             JOIN FETCH m.field f
             LEFT JOIN FETCH m.timeSlot ts
             WHERE f.id = :fieldId
@@ -38,4 +48,15 @@ public interface FieldMaintenanceLogRepository extends JpaRepository<FieldMainte
             ORDER BY m.maintenanceDate DESC, m.createdAt DESC
             """)
     List<FieldMaintenanceLog> findAllWithDetails();
+
+    @Query("""
+            SELECT m FROM FieldMaintenanceLog m
+            JOIN FETCH m.field f
+            LEFT JOIN FETCH m.timeSlot ts
+            WHERE m.maintenanceDate = :date
+            """)
+    List<FieldMaintenanceLog> findAllByDateWithDetails(@Param("date") LocalDate date);
+
+    boolean existsByTimeSlot_Id(Long timeSlotId);
+
 }

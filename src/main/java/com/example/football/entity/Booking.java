@@ -9,12 +9,14 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Entity
 @Table(name = "bookings", indexes = {
         @Index(name = "idx_booking_status_hold", columnList = "status, hold_expires_at"),
         @Index(name = "idx_booking_date_status", columnList = "booking_date, status"),
-        @Index(name = "idx_booking_user", columnList = "user_id")
+        @Index(name = "idx_booking_user", columnList = "user_id"),
+        @Index(name = "idx_booking_snapshot_start", columnList = "booking_date, slot_start_time")
 })
 @Getter
 @Setter
@@ -61,6 +63,15 @@ public class Booking {
 
     @Column(name = "booking_date", nullable = false)
     private LocalDate bookingDate;
+
+    @Column(name = "slot_name_snapshot", nullable = false, length = 50)
+    private String slotNameSnapshot;
+
+    @Column(name = "slot_start_time", nullable = false)
+    private LocalTime slotStartTime;
+
+    @Column(name = "slot_end_time", nullable = false)
+    private LocalTime slotEndTime;
 
     @Column(name = "field_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal fieldPrice;
@@ -119,8 +130,7 @@ public class Booking {
 
     /**
      * Cột ảo (Generated Column) do MySQL 8 tự động tính toán:
-     * = 1 khi status IN ('PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED')
-     * = NULL khi đơn hết hạn 5p (EXPIRED_UNPAID), hủy (CANCELLED_NO_REFUND) hoặc bỏ sân (NO_SHOW).
+     * Bản ghi vắng mặt tiếp tục giữ ca để không bán lại trong thời lượng thuê.
      */
     @Column(name = "active_slot_lock", insertable = false, updatable = false)
     private Byte activeSlotLock;
@@ -134,12 +144,17 @@ public class Booking {
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (this.timeSlot != null) {
+            if (this.slotNameSnapshot == null) this.slotNameSnapshot = this.timeSlot.getSlotName();
+            if (this.slotStartTime == null) this.slotStartTime = this.timeSlot.getStartTime();
+            if (this.slotEndTime == null) this.slotEndTime = this.timeSlot.getEndTime();
+        }
         if (this.createdAt == null) {
             this.createdAt = now;
         }
         this.updatedAt = now;
         if (this.holdExpiresAt == null) {
-            this.holdExpiresAt = now.plusMinutes(5);
+            this.holdExpiresAt = now.plusMinutes(10);
         }
         if (this.originalAmount == null || this.originalAmount.compareTo(BigDecimal.ZERO) == 0) {
             this.originalAmount = this.totalPrice;
@@ -152,5 +167,44 @@ public class Booking {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+    }
+
+    public String getBookingSlotName() {
+        return slotNameSnapshot != null ? slotNameSnapshot : timeSlot.getSlotName();
+    }
+
+    public String getBookingTimeRangeDisplay() {
+        LocalTime start = slotStartTime != null ? slotStartTime : timeSlot.getStartTime();
+        LocalTime end = slotEndTime != null ? slotEndTime : timeSlot.getEndTime();
+        return start + " - " + end;
+    }
+
+    public LocalTime getEffectiveSlotStartTime() {
+        return slotStartTime != null ? slotStartTime : timeSlot.getStartTime();
+    }
+
+    public LocalTime getEffectiveSlotEndTime() {
+        return slotEndTime != null ? slotEndTime : timeSlot.getEndTime();
+    }
+
+    public boolean isNoShowEligible() {
+        return status == com.example.football.enums.BookingStatus.NO_SHOW_PENDING
+                && !LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                .isBefore(LocalDateTime.of(bookingDate, getEffectiveSlotStartTime()).plusMinutes(20));
+    }
+
+    public boolean isCompletionEligible() {
+        return paymentStatus == PaymentStatus.PAID
+                && (status == com.example.football.enums.BookingStatus.CONFIRMED
+                || status == com.example.football.enums.BookingStatus.ARRIVED)
+                && !LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                .isBefore(LocalDateTime.of(bookingDate, getEffectiveSlotEndTime()));
+    }
+
+    public boolean isOwnerCancellationEligible() {
+        return (status == com.example.football.enums.BookingStatus.PENDING_PAYMENT
+                || status == com.example.football.enums.BookingStatus.CONFIRMED)
+                && LocalDateTime.of(bookingDate, getEffectiveSlotStartTime())
+                .isAfter(LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
     }
 }

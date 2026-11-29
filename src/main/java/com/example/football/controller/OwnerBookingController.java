@@ -1,7 +1,9 @@
 package com.example.football.controller;
 
 import com.example.football.entity.Booking;
+import com.example.football.enums.BookingSource;
 import com.example.football.enums.BookingStatus;
+import com.example.football.enums.PaymentChannel;
 import com.example.football.exception.SlotAlreadyBookedException;
 import com.example.football.form.CounterBookingForm;
 import com.example.football.service.BookingService;
@@ -35,8 +37,11 @@ public class OwnerBookingController {
     public String listBookings(@RequestParam(value = "date", required = false)
                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                @RequestParam(value = "status", required = false) BookingStatus status,
+                               @RequestParam(value = "fieldId", required = false) Long fieldId,
+                               @RequestParam(value = "source", required = false) BookingSource source,
+                               @RequestParam(value = "search", required = false) String search,
                                Model model) {
-        List<Booking> bookings = bookingService.getBookingsForOwner(date, status);
+        List<Booking> bookings = bookingService.getBookingsForOwner(date, status, fieldId, source, search);
 
         if (!model.containsAttribute("counterForm")) {
             model.addAttribute("counterForm", CounterBookingForm.builder()
@@ -47,10 +52,16 @@ public class OwnerBookingController {
         model.addAttribute("bookings", bookings);
         model.addAttribute("selectedDate", date);
         model.addAttribute("selectedStatus", status);
+        model.addAttribute("selectedFieldId", fieldId);
+        model.addAttribute("selectedSource", source);
+        model.addAttribute("searchQuery", search);
         model.addAttribute("bookingStatuses", BookingStatus.values());
+        model.addAttribute("bookingSources", BookingSource.values());
+        model.addAttribute("allFields", fieldService.getAllFieldsForOwner());
         model.addAttribute("activeFields", fieldService.getAllActiveFields());
         model.addAttribute("activeTimeSlots", timeSlotService.getActiveTimeSlots());
         model.addAttribute("today", LocalDate.now());
+        model.addAttribute("incidentFeatureEnabled", true);
 
         return "owner/booking-manage";
     }
@@ -67,8 +78,18 @@ public class OwnerBookingController {
         }
         model.addAttribute("activeFields", fieldService.getAllActiveFields());
         model.addAttribute("activeTimeSlots", timeSlotService.getActiveTimeSlots());
+        model.addAttribute("paymentChannels", List.of(PaymentChannel.CASH_AT_COUNTER, PaymentChannel.VIETQR));
         model.addAttribute("today", LocalDate.now());
         return "owner/counter-booking-form";
+    }
+
+    @GetMapping("/counter-price")
+    @ResponseBody
+    public java.math.BigDecimal previewCounterBookingTotal(
+            @RequestParam("fieldId") Long fieldId,
+            @RequestParam("bookingDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bookingDate,
+            @RequestParam("timeSlotId") Long timeSlotId) {
+        return bookingService.previewCounterBookingTotal(fieldId, bookingDate, timeSlotId);
     }
 
     /**
@@ -83,6 +104,7 @@ public class OwnerBookingController {
         if (bindingResult.hasErrors()) {
             model.addAttribute("activeFields", fieldService.getAllActiveFields());
             model.addAttribute("activeTimeSlots", timeSlotService.getActiveTimeSlots());
+            model.addAttribute("paymentChannels", List.of(PaymentChannel.CASH_AT_COUNTER, PaymentChannel.VIETQR));
             model.addAttribute("today", LocalDate.now());
             return "owner/counter-booking-form";
         }
@@ -90,15 +112,37 @@ public class OwnerBookingController {
         try {
             Booking created = bookingService.createCounterBookingByOwner(counterForm, authentication.getName());
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Đã tạo đơn tại quầy và thu 100% tiền mặt thành công! Mã đơn: " + created.getBookingCode());
+                    "Đã xác nhận thu tiền và tạo đơn tại quầy. Mã đơn: " + created.getBookingCode());
             return "redirect:/owner/bookings";
         } catch (SlotAlreadyBookedException | IllegalArgumentException | IllegalStateException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
             model.addAttribute("activeFields", fieldService.getAllActiveFields());
             model.addAttribute("activeTimeSlots", timeSlotService.getActiveTimeSlots());
+            model.addAttribute("paymentChannels", List.of(PaymentChannel.CASH_AT_COUNTER, PaymentChannel.VIETQR));
             model.addAttribute("today", LocalDate.now());
             return "owner/counter-booking-form";
         }
+    }
+
+    @GetMapping("/detail/{id}")
+    public String bookingDetails(@PathVariable("id") Long bookingId, Model model) {
+        model.addAttribute("booking", bookingService.getBookingForOwner(bookingId));
+        model.addAttribute("statusHistory", bookingService.getStatusHistory(bookingId));
+        model.addAttribute("paymentHistory", bookingService.getPaymentHistory(bookingId));
+        return "owner/booking-detail";
+    }
+
+    @PostMapping("/arrived/{id}")
+    public String markArrived(@PathVariable("id") Long bookingId,
+                              Authentication authentication,
+                              RedirectAttributes redirectAttributes) {
+        try {
+            bookingService.markBookingArrived(bookingId, authentication.getName());
+            redirectAttributes.addFlashAttribute("successMessage", "Đã xác nhận khách đến sân.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/owner/bookings";
     }
 
     /**
@@ -128,7 +172,7 @@ public class OwnerBookingController {
         try {
             bookingService.updateBookingStatusByOwner(bookingId, BookingStatus.NO_SHOW, authentication.getName(), reason);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Đã đánh dấu khách Vắng mặt (NO_SHOW), giữ 100% doanh thu (FORFEITED) và mở khóa lại sân!");
+                    "Đã xác nhận khách vắng mặt sau 20 phút. Khung giờ vẫn được giữ đến hết thời gian thuê.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }

@@ -5,8 +5,7 @@ import lombok.Getter;
 @Getter
 public enum FieldStatus {
     ACTIVE("Đang hoạt động", "bg-success"),
-    MAINTENANCE("Đang bảo trì", "bg-warning text-dark"),
-    INACTIVE("Ngưng hoạt động", "bg-secondary");
+    INACTIVE("Ngừng khai thác", "bg-secondary");
 
     private final String displayName;
     private final String badgeClass;

@@ -33,6 +33,7 @@ public class PromotionService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
+    private final FieldPricingService fieldPricingService;
 
     @Transactional(readOnly = true)
     public List<Promotion> searchOwnerPromotions(Long ownerId, String keyword, PromotionDisplayStatus status) {
@@ -52,6 +53,21 @@ public class PromotionService {
                 .stream().filter(p -> p.getDisplayStatus() == PromotionDisplayStatus.ACTIVE
                         || p.getDisplayStatus() == PromotionDisplayStatus.UPCOMING)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Promotion> getActivePromotionsForCustomer(User customer) {
+        return promotionRepository.findByStoppedFalseOrderByEndAtAsc().stream()
+                .filter(p -> p.getDisplayStatus() == PromotionDisplayStatus.ACTIVE)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public int getRemainingUses(Promotion promotion, User customer) {
+        int limit = promotion.getMaxUsesPerCustomer() == null ? 1 : promotion.getMaxUsesPerCustomer();
+        long used = customer == null ? 0
+                : promotionReservationRepository.countUserUses(promotion.getId(), customer.getId());
+        return Math.max(0, limit - (int) used);
     }
 
     @Transactional(readOnly = true)
@@ -104,7 +120,8 @@ public class PromotionService {
                 .startAt(form.getStartAt()).endAt(form.getEndAt())
                 .applicableDays(normalizeDays(form.getApplicableDays()))
                 .discountStartTime(form.getDiscountStartTime()).discountEndTime(form.getDiscountEndTime())
-                .maxTotalUses(form.getMaxTotalUses()).maxUsesPerCustomer(form.getMaxUsesPerCustomer())
+                .maxTotalUses(null).maxUsesPerCustomer(normalizePerCustomerLimit(form.getMaxUsesPerCustomer()))
+                .maxDiscountAmount(form.getDiscountType() == DiscountType.PERCENTAGE ? form.getMaxDiscountAmount() : null)
                 .owner(owner).createdBy(owner).updatedBy(owner)
                 .usedCount(0).reservedCount(0).stopped(false).currentVersion(1)
                 .build();
@@ -125,11 +142,6 @@ public class PromotionService {
             throw new IllegalStateException("Không thể kích hoạt lại hoặc chỉnh sửa chương trình đã ngừng áp dụng");
         }
         validateForm(form, promotion);
-        if (form.getMaxTotalUses() != null
-                && form.getMaxTotalUses() < promotion.getUsedCount() + promotion.getReservedCount()) {
-            throw new IllegalArgumentException("Tổng lượt sử dụng không được thấp hơn usedCount + reservedCount");
-        }
-
         String oldName = promotion.getName();
         BigDecimal oldValue = promotion.getDiscountValue();
         DiscountType oldType = promotion.getDiscountType();
@@ -144,8 +156,9 @@ public class PromotionService {
         promotion.setApplicableDays(normalizeDays(form.getApplicableDays()));
         promotion.setDiscountStartTime(form.getDiscountStartTime());
         promotion.setDiscountEndTime(form.getDiscountEndTime());
-        promotion.setMaxTotalUses(form.getMaxTotalUses());
-        promotion.setMaxUsesPerCustomer(form.getMaxUsesPerCustomer());
+        promotion.setMaxTotalUses(null);
+        promotion.setMaxUsesPerCustomer(normalizePerCustomerLimit(form.getMaxUsesPerCustomer()));
+        promotion.setMaxDiscountAmount(form.getDiscountType() == DiscountType.PERCENTAGE ? form.getMaxDiscountAmount() : null);
         promotion.setUpdatedBy(owner);
         promotion.setCurrentVersion(promotion.getCurrentVersion() + 1);
         promotion = promotionRepository.save(promotion);
@@ -209,7 +222,7 @@ public class PromotionService {
                 .discountValue(p.getDiscountValue()).startAt(p.getStartAt()).endAt(p.getEndAt())
                 .applicableDays(p.getApplicableDays()).discountStartTime(p.getDiscountStartTime())
                 .discountEndTime(p.getDiscountEndTime()).maxTotalUses(p.getMaxTotalUses())
-                .maxUsesPerCustomer(p.getMaxUsesPerCustomer()).changedBy(changedBy)
+                .maxUsesPerCustomer(p.getMaxUsesPerCustomer()).maxDiscountAmount(p.getMaxDiscountAmount()).changedBy(changedBy)
                 .changedAt(LocalDateTime.now(VN_ZONE)).changeNote(note).build());
     }
 
@@ -224,6 +237,12 @@ public class PromotionService {
         if (form.getDiscountType() == DiscountType.PERCENTAGE
                 && form.getDiscountValue().compareTo(new BigDecimal("100")) >= 0)
             throw new IllegalArgumentException("Phần trăm giảm phải nhỏ hơn 100");
+        if (form.getDiscountType() == DiscountType.PERCENTAGE
+                && (form.getMaxDiscountAmount() == null || form.getMaxDiscountAmount().compareTo(BigDecimal.ZERO) <= 0))
+            throw new IllegalArgumentException("Số tiền giảm tối đa là bắt buộc đối với khuyến mại theo phần trăm");
+        if (form.getDiscountType() == DiscountType.PERCENTAGE
+                && form.getMaxDiscountAmount().stripTrailingZeros().scale() > 0)
+            throw new IllegalArgumentException("Số tiền giảm tối đa phải là số nguyên dương VNĐ");
         if (form.getDiscountType() == DiscountType.FIXED_AMOUNT
                 && form.getDiscountValue().stripTrailingZeros().scale() > 0)
             throw new IllegalArgumentException("Giảm cố định phải là số nguyên dương VNĐ");
@@ -241,10 +260,9 @@ public class PromotionService {
                 || form.getDiscountEndTime().isAfter(activeSlots.get(activeSlots.size() - 1).getEndTime())) {
             throw new IllegalArgumentException("Khung giờ khuyến mại phải nằm trong giờ hoạt động của sân");
         }
-        if (form.getMaxTotalUses() != null && form.getMaxTotalUses() <= 0)
-            throw new IllegalArgumentException("Tổng số lượt sử dụng phải là số nguyên dương");
-        if (form.getMaxUsesPerCustomer() != null && form.getMaxUsesPerCustomer() <= 0)
-            throw new IllegalArgumentException("Số lượt dùng mỗi khách phải là số nguyên dương");
+        if (form.getMaxUsesPerCustomer() != null
+                && (form.getMaxUsesPerCustomer() < 1 || form.getMaxUsesPerCustomer() > 10))
+            throw new IllegalArgumentException("Số lượt dùng tối đa cho mỗi khách hàng phải từ 1 đến 10");
         if (existing != null && !normalizeCode(form.getCode()).equals(existing.getCode()))
             throw new IllegalArgumentException("Không được thay đổi mã khuyến mại sau khi tạo");
         if (existing == null && promotionRepository.existsByCode(normalizeCode(form.getCode())))
@@ -258,6 +276,10 @@ public class PromotionService {
 
     public String normalizeCode(String code) {
         return code == null ? null : code.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private Integer normalizePerCustomerLimit(Integer value) {
+        return value == null ? 1 : value;
     }
 
     private String normalizeDays(List<String> days) {
@@ -301,18 +323,19 @@ public class PromotionService {
         if (slot == null)
             return unavailable(code, "Khung giờ không hợp lệ", p);
 
-        BigDecimal originalAmount = field.getBasePricePerSlot()
+        BigDecimal originalAmount = fieldPricingService.getPriceForDate(field, date)
                 .add(slot.getPeakHourExtraFee() == null ? BigDecimal.ZERO : slot.getPeakHourExtraFee());
         long slotMinutes = ChronoUnit.MINUTES.between(slot.getStartTime(), slot.getEndTime());
         BigDecimal eligibleAmount = originalAmount.multiply(BigDecimal.valueOf(overlapMinutes))
                 .divide(BigDecimal.valueOf(slotMinutes), 0, RoundingMode.HALF_UP);
 
-        if (p.getMaxTotalUses() != null
-                && p.getUsedCount() + p.getReservedCount() >= p.getMaxTotalUses())
-            return unavailable(code, "Mã khuyến mại đã hết lượt sử dụng", p);
         if (currentUser != null && p.getMaxUsesPerCustomer() != null) {
             long userUses = promotionReservationRepository.countUserUses(p.getId(), currentUser.getId());
             if (userUses >= p.getMaxUsesPerCustomer())
+                return unavailable(code, "Mã khuyến mại đã hết lượt sử dụng", p);
+        } else if (currentUser != null && p.getMaxUsesPerCustomer() == null) {
+            long userUses = promotionReservationRepository.countUserUses(p.getId(), currentUser.getId());
+            if (userUses >= 1)
                 return unavailable(code, "Mã khuyến mại đã hết lượt sử dụng", p);
         }
 
@@ -320,6 +343,8 @@ public class PromotionService {
         if (p.getDiscountType() == DiscountType.PERCENTAGE) {
             discount = eligibleAmount.multiply(p.getDiscountValue())
                     .divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
+            if (p.getMaxDiscountAmount() != null)
+                discount = discount.min(p.getMaxDiscountAmount());
         } else {
             discount = p.getDiscountValue().min(eligibleAmount);
         }

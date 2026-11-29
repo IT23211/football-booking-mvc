@@ -48,6 +48,7 @@ public class OwnerPromotionController {
     public String newForm(HttpSession session, Model model) {
         model.addAttribute("promotionForm", PromotionForm.builder()
                 .applicableDays(List.of("MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"))
+                .maxUsesPerCustomer(1)
                 .build());
         model.addAttribute("editMode", false);
         model.addAttribute("reauthenticated", promotionService.isReauthenticated(session));
@@ -64,7 +65,8 @@ public class OwnerPromotionController {
                 .startAt(p.getStartAt()).endAt(p.getEndAt())
                 .applicableDays(p.getApplicableDays() == null ? List.of() : List.of(p.getApplicableDays().split(",")))
                 .discountStartTime(p.getDiscountStartTime()).discountEndTime(p.getDiscountEndTime())
-                .maxTotalUses(p.getMaxTotalUses()).maxUsesPerCustomer(p.getMaxUsesPerCustomer())
+                .maxUsesPerCustomer(p.getMaxUsesPerCustomer() == null ? 1 : p.getMaxUsesPerCustomer())
+                .maxDiscountAmount(p.getMaxDiscountAmount())
                 .build();
         model.addAttribute("promotionForm", form);
         model.addAttribute("editMode", true);

@@ -1,5 +1,6 @@
 package com.example.football.form;
 
+import com.example.football.enums.PaymentChannel;
 import com.example.football.integration.mail.VnPhoneUtils;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
@@ -47,5 +48,9 @@ public class CounterBookingForm {
 
     @Size(max = 500, message = "Ghi chú tối đa 500 ký tự")
     private String note;
+
+    private PaymentChannel paymentChannel;
+
+    private boolean paymentConfirmed;
 }
 

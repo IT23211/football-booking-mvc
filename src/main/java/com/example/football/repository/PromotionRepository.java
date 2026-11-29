@@ -35,4 +35,6 @@ public interface PromotionRepository extends JpaRepository<Promotion, Long> {
 
     @Query("SELECT p FROM Promotion p WHERE p.owner.id = :ownerId AND p.stopped = false ORDER BY p.startAt ASC")
     List<Promotion> findPublicPromotionsByOwner(@Param("ownerId") Long ownerId);
+
+    List<Promotion> findByStoppedFalseOrderByEndAtAsc();
 }

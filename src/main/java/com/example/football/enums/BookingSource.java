@@ -4,8 +4,8 @@ import lombok.Getter;
 
 @Getter
 public enum BookingSource {
-    ONLINE_CUSTOMER("Đặt Online (100% VNPay)", "bg-primary"),
-    COUNTER_OWNER("Đặt tại quầy (100% Tiền mặt)", "bg-dark");
+    ONLINE_CUSTOMER("Online", "bg-primary"),
+    COUNTER_OWNER("Tại quầy", "bg-dark");
 
     private final String displayName;
     private final String badgeClass;
